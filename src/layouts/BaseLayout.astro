@@ -126,6 +126,25 @@ const cfBeaconToken =
 
     <slot />
 
+    <script>
+      // The "← back" links are plain links, so following one opened its page afresh, at the
+      // top. When that page is already behind this one in history, go back to it instead:
+      // the browser then restores it where the reader left it. Opened directly, in a new tab
+      // or in a browser without the Navigation API, the link stays an ordinary link.
+      const backLink = document.querySelector<HTMLAnchorElement>('a.link-back');
+      backLink?.addEventListener('click', (event) => {
+        const nav = window.navigation;
+        if (!nav?.currentEntry || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        const earlier = nav
+          .entries()
+          .slice(0, nav.currentEntry.index)
+          .findLast((entry) => entry.url && new URL(entry.url).pathname === backLink.pathname);
+        if (!earlier) return;
+        event.preventDefault();
+        nav.traverseTo(earlier.key);
+      });
+    </script>
+
     <script is:inline>
       // Marks the document once the reader has left the first screen, so the
       // hero's scroll cue can retire. Passive, and it unbinds after the first
