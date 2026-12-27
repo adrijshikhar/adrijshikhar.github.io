@@ -1,0 +1,100 @@
+---
+title: "When does my Codex limit reset? I put the answer in the footer"
+date: 2026-12-27
+description: "A configurable status line for the OpenAI Codex CLI: context, limits, reset countdowns, git and your own commands in up to three rows. No patched Codex needed."
+draft: false
+canonicalUrl: "https://adrijshikhar.dev/blogs/cxstatusline"
+cover: "/blog/cxstatusline.jpg"
+---
+
+```text
+Model: gpt-5.6-luna | Thinking: medium | ⎇ main | (+42,-10)
+Context: [██████████░░░░░░] 168k/258k (65%)
+5h: 62.0% | 5h Reset: 2hr 30m | Weekly: 34.0%
+```
+
+That is [cxstatusline](https://github.com/adrijshikhar/cxstatusline) in the footer of the Codex CLI, with sample numbers. Your Codex session, at a glance: how full the context is, how much of your limits you've used, which branch you're on. You choose what goes in it.
+
+I like to optimise my workflows, and for that I need depth: how full the context is, how many tokens I'm using, how much of my limits is left. So I patched Codex and built cxstatusline. That was in September, when the Codex footer was a fixed list and no other program could draw in it.
+
+Now Codex supports custom status lines itself, so cxstatusline has moved to that, and you no longer need my patched build.
+
+## It started as a patch
+
+Codex had no way to let another program draw its footer, so the first versions of cxstatusline changed Codex itself. I kept a small patch for each Codex release, built a modified copy, and put it in front of the original.
+
+It worked, through 36 Codex releases from 0.152.1 to 0.180.0. It was also a lot to ask. To get a footer, you had to run my build of Codex, and every new release had to wait for a new patch.
+
+Then OpenAI added the missing piece. Codex 0.171.0 introduced custom status lines as an experiment in November, and 0.178.0 made them available from `/statusline` in December. A tool can now register as a status line provider: Codex sends it a snapshot of the session, and the tool sends back what to draw.
+
+cxstatusline 0.27.0 uses that. The patched build is gone, and you run the Codex that OpenAI ships.
+
+## What Codex already does
+
+Before you install anything, type `/statusline` in Codex. The built-in footer can show the model, context used or left, your 5-hour and weekly limits, the git branch, an open pull request, branch changes, token totals and more. You can also ask Codex to write you a custom one. If that covers you, you don't need this.
+
+Here is what cxstatusline adds:
+
+- **Reset countdowns.** Codex's own footer tells you how much of a limit is left. cxstatusline can also show when it comes back: `5h Reset: 2hr 30m`.
+- **Token speed.** Input, output and total tokens per second, averaged over the session.
+- **Your own commands.** Put the first line of any shell command in the footer.
+- **Powerline themes.** Dracula, Nord, Gruvbox, Catppuccin and others, or your own colours.
+- **A colour for each widget**, across up to three rows.
+- **An editor in the terminal.** Search for a widget, add it, and see the line change as you go.
+
+There are 34 widgets in all.
+
+One difference to know about: Codex counts committed changes against your default branch, while the Git Changes widget counts the edits you haven't committed yet.
+
+## Set it up
+
+```sh
+npm install -g cxstatusline
+cxstatusline install
+```
+
+Then start a new Codex conversation.
+
+You need Codex 0.178.0 or later, on macOS or Linux, and Node.js 22 or later.
+
+To change the layout, run:
+
+```sh
+cxstatusline
+```
+
+That opens the editor. The default layout already has the weekly reset countdown in its first row. If your plan has a 5-hour limit, add **5h Reset Timer** for that one. You can also try layouts in the [browser playground](https://cxstatusline.adrijshikhar.dev/#playground) without installing anything.
+
+To remove it:
+
+```sh
+cxstatusline revert
+```
+
+That takes cxstatusline out of Codex's settings and puts back the status line you had before. Your layout file stays, in case you come back.
+
+### If you used the patched version
+
+Run `cxstatusline update`, then `cxstatusline install`. It puts your original Codex back and keeps your layout. Let it finish: it needs the network once, and if you stop it halfway, `codex` can be missing until you run `cxstatusline install` again. If you can't move yet, version 0.26.0 stays available and supports Codex up to 0.180.0.
+
+## How it works
+
+Codex starts cxstatusline as a small local program and asks it for the footer about once a second, sending the latest model, context, limits, tokens and folder. cxstatusline looks up git in the background, builds the rows, and hands them back.
+
+The status line is not part of the conversation. The model doesn't see it, and it doesn't use your tokens.
+
+## Limits
+
+- **Windows is not supported yet.** It may work, but I haven't tested it.
+- **You may see fewer than three rows.** If Codex isn't running full screen, only one fits, and a short window has less room too.
+- **The pull request widget needs the GitHub CLI**, `gh`. Without it, the widget stays hidden.
+- **The session clock starts when cxstatusline first sees the conversation**, so it can restart.
+- **Conversations you had open before installing** may say "Status line unavailable". Run `codex app-server daemon stop` once. It can interrupt work that is still running there.
+
+## Try it
+
+- **Code:** [github.com/adrijshikhar/cxstatusline](https://github.com/adrijshikhar/cxstatusline), MIT licensed
+- **Site and playground:** [cxstatusline.adrijshikhar.dev](https://cxstatusline.adrijshikhar.dev)
+- **Something broken or missing?** [Open an issue](https://github.com/adrijshikhar/cxstatusline/issues)
+
+cxstatusline is an independent project. It is not affiliated with or endorsed by OpenAI.

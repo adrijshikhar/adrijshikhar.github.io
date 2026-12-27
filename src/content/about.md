@@ -7,7 +7,7 @@ socials:
     url: "https://github.com/adrijshikhar/"
     icon: "fab fa-github"
   - platform: linkedin
-    url: "https://www.linkedin.com/in/adrijshikhar"
+    url: "https://www.linkedin.com/in/adrij-shikhar"
     icon: "fab fa-linkedin-in"
   - platform: dev
     url: "https://dev.to/adrijshikhar"
