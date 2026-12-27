@@ -93,37 +93,12 @@ entries:
     year: 2020
     link: "https://github.com/adrijshikhar/scraper-ql"
     builtWith: ["GraphQL", "Slash GraphQL", "Node.js"]
-  - slug: slackbot
-    title: "Slackbot"
-    company: "SDSLabs"
-    date: "July 2021 - Dec 2021"
+  - slug: college-projects
+    title: "College projects"
+    company: "SDSLabs and IIT Roorkee"
+    date: "Dec 2018 - Dec 2021"
     year: 2021
-    builtWith: ["Golang", "Slack API", "WebSockets"]
-  - slug: issue-labeler
-    title: "Issue Labeler Bot"
-    company: "SDSLabs"
-    date: "Jul 2020 - Oct 2020"
-    year: 2020
-    link: "https://github.com/sdslabs/SDSLabs-Issue-Labeler"
-    builtWith: ["Python", "BERT", "GitHub API"]
-  - slug: accounts
-    title: "Accounts"
-    company: "SDSLabs"
-    date: "Jul 2020 - Oct 2020"
-    year: 2020
-    builtWith: ["OAuth 2.0", "Docker", "Redis"]
-  - slug: cra-webpack
-    title: "Create React App Webpack"
-    company: "SDSLabs"
-    date: "July 2020 - Aug 2020"
-    year: 2020
-    builtWith: ["React", "Webpack"]
-  - slug: vega-vscode
-    title: "Vega VS Code Extension"
-    company: "Major League Hacking"
-    date: "Jun 2020"
-    year: 2020
-    builtWith: ["VS Code API", "Vega", "TypeScript"]
+    builtWith: ["Go", "React", "Python", "Django", "Laravel", "Flutter", "Docker"]
   - slug: darkdev
     title: "DarkDev"
     company: "SDSLabs"
@@ -131,55 +106,6 @@ entries:
     year: 2020
     link: "https://github.com/adrijshikhar/darkdev"
     builtWith: ["VS Code Theme"]
-  - slug: covid-tracker
-    title: "Covid 19 Tracker"
-    company: "SDSLabs"
-    date: "Apr 2020 - May 2020"
-    year: 2020
-    builtWith: ["Flutter", "Dart", "Maps SDK"]
-  - slug: kill-zee
-    title: "Kill-Zee"
-    company: "Global Game Jam 2020"
-    date: "Jan 2020"
-    year: 2020
-    link: "https://github.com/adrijshikhar/kill-zee"
-    builtWith: ["Lua", "LÖVE"]
-  - slug: coderunner
-    title: "Coderunner 2.0"
-    company: "SDSLabs"
-    date: "Oct 2019 - Mar 2020"
-    year: 2019
-    builtWith: ["Golang", "gRPC", "Docker"]
-  - slug: cerebro
-    title: "Cerebro"
-    company: "SDSLabs"
-    date: "Apr 2019 - Dec 2019"
-    year: 2019
-    builtWith: ["Laravel", "React", "Redux"]
-  - slug: cognizance
-    title: "Cognizance"
-    company: "IIT Roorkee"
-    date: "Jan 2019 - Feb 2020"
-    year: 2019
-    builtWith: ["Django", "React", "Redux", "PostgreSQL"]
-  - slug: esummit
-    title: "E-Summit PWA"
-    company: "IIT Roorkee"
-    date: "Jan 2019 - Jan 2020"
-    year: 2019
-    builtWith: ["React", "PWA"]
-  - slug: hidden-stone
-    title: "Hidden Stone"
-    company: "Utthan Foundation Trust"
-    date: "Dec 2018 - May 2019"
-    year: 2018
-    builtWith: ["React", "Redux", "Material UI", "Google Sheets API"]
-  - slug: evem
-    title: "evem"
-    company: "SDSWoC 19"
-    date: "Dec 2018 - Jan 2019"
-    year: 2018
-    builtWith: ["HTML", "CSS", "JavaScript", "PHP"]
 ---
 
 <!-- binsight -->
@@ -276,98 +202,19 @@ Dgraph Labs hosted the Hack and Slash GraphQL hackathon to showcase Slash GraphQ
 
 - Developed a GraphQL web scraper that uses a `scrape` query resolver taking a URL and returning a generic HTML-node entity.
 
-<!-- kill-zee -->
-
-A small tactical Lua game about protecting a tower from zombies.
-
-- Spearheaded core features and performance optimisation.
-
-<!-- issue-labeler -->
-
-A GitHub bot that uses machine learning to automate issue labelling from issue content.
-
-- Generated a training dataset by scraping about 20,000 GitHub issues.
-- Fine-tuned Google BERT and integrated the model with the bot.
-
-<!-- coderunner -->
-
-A program compiler written in Go.
-
-- Implemented the CLI and exposed it as an API.
-- Designed a central agent to govern microservices and added a gRPC server to spawn Docker runners with a custom log factory.
-
-<!-- accounts -->
-
-A multi-provider OAuth 2.0 authentication framework with separate authentication and resource servers.
-
-- Improved the OAuth flow and containerised the applications.
-- Set up containerised development and production infrastructure, plus server-side Redis caching.
-
-<!-- cerebro -->
-
-Cerebro is a platform for hosting data hackathons at IIT Roorkee, developed by SDSLabs.
-
-- Implemented an admin panel for competitions, submissions, and posts.
-- Added post editing and lazy loading for the news feed.
-- Built with Laravel and a React/Redux single-page client.
-
-For more details, see the [SDSLabs blog post](https://blog.sdslabs.co/2018/12/cerebro).
-
-<!-- slackbot -->
-
-A Go bot using sockets to communicate with the Slack API.
-
-- Developed core features with a plugin layer for attaching bots to one entry point.
-- Integrated Google APIs for real-time chat features.
-
-<!-- cra-webpack -->
-
-An initial React and Webpack setup created with a single command.
-
-- Kept configuration intentionally minimal for starting a React application.
-
-<!-- vega-vscode -->
-
-MLH and Microsoft hosted a hackathon for coding tools.
-
-- Integrated Vega with VS Code to generate charts and diagrams from JSON-schema configuration in a WebView.
-
 <!-- darkdev -->
 
 A hand-crafted VS Code theme for dark-mode users.
 
-<!-- esummit -->
+<!-- college-projects -->
 
-E-Summit is an event showcasing entrepreneurial talent through competitions including business ventures and product design.
+What I built as a student, mostly with SDSLabs.
 
-- Developed core pipeline work and user-experience improvements.
-- Led the user interface and login and registration flows.
-
-<!-- cognizance -->
-
-Cognizance is IIT Roorkee’s technical festival. Its progressive web app includes a relational PostgreSQL database.
-
-- Helped design the architecture and implement core features.
-- Ported legacy dependencies from Webpack v2 to v4 and worked with the design team on the interface.
-- Built with Django and a React/Redux single-page client.
-
-<!-- covid-tracker -->
-
-A cross-platform Flutter application for tracking COVID-19 activity.
-
-- Integrated a maps SDK to present data across India.
-- Led work to introduce government protocols for prevention.
-
-<!-- hidden-stone -->
-
-A project for Utthan Foundation Trust, which trains rural and urban communities.
-
-- Led a team of four from design through development.
-- Built with React and Redux, extending libraries such as Material UI and integrating Google Sheets for newsletter and donation information.
-
-<!-- evem -->
-
-A centralised venue-booking site for IIT Roorkee events.
-
-- Implemented a personalised calendar, feedback portal, and search.
-- Built with HTML, CSS, JavaScript, and PHP.
+- **Issue Labeler Bot:** labels GitHub issues with a BERT model fine-tuned on about 20,000 of them ([code](https://github.com/sdslabs/SDSLabs-Issue-Labeler)).
+- **Coderunner 2.0:** compiles and runs programs in Docker, managed by a central agent over gRPC.
+- **Accounts:** a multi-provider OAuth 2.0 login service.
+- **Cerebro:** a platform for data hackathons ([blog post](https://blog.sdslabs.co/2018/12/cerebro)).
+- **Slackbot:** a Go bot with a plugin layer.
+- **Cognizance and E-Summit:** web apps for two IIT Roorkee festivals.
+- **Kill-Zee:** a Lua game about defending a tower from zombies, made for Global Game Jam 2020 ([code](https://github.com/adrijshikhar/kill-zee)).
+- **Smaller ones:** a COVID-19 tracker, Vega charts in VS Code, a React and Webpack starter, and evem, a venue-booking site.
