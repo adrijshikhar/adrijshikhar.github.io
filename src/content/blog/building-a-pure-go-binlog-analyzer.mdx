@@ -1,7 +1,7 @@
 ---
 title: "Building a Local-First MySQL Binlog Analyzer in Pure Go"
 date: 2026-09-13
-description: "Why debugging binary logs in a terminal pager during production incidents is painful, and how we engineered BinSight: zero-CGO SQLite, an indexing pipeline that cut latency by 62%, dual-engine diffing, and real-time SSE streaming."
+description: "Why debugging binary logs in a terminal pager during production incidents is painful, and how we engineered BinSight: zero-CGO SQLite, an indexing pipeline that takes 62% less time, dual-engine diffing, and a live tail."
 draft: false
 canonicalUrl: "https://adrijshikhar.dev/blogs/building-a-pure-go-binlog-analyzer"
 ---
@@ -19,7 +19,7 @@ Finding the offending transaction means searching for `### UPDATE` or `# at 4194
 
 I got tired of doing forensics this way. So I built [BinSight](https://github.com/adrijshikhar/binsight): a local-first, read-only MySQL and MariaDB binlog analyzer that turns raw event streams into a visual, filterable inspection console.
 
-Here is what went into building it, why CGO was an unacceptable compromise, and how we engineered the indexing pipeline to process millions of replication events without eating gigabytes of RAM.
+Here is what went into building it, why CGO was an unacceptable compromise, and how we made the indexing pipeline more than twice as fast.
 
 ---
 
@@ -31,7 +31,7 @@ Binlog files contain the most sensitive data in your company: user records, pass
 
 That meant shipping a single binary: no runtime dependencies, no Docker requirement (though we ship a container image too), and no external database setup.
 
-To give the UI instant search, filtering, and transaction grouping, we needed an embedded database. SQLite was the obvious answer, but in Go, SQLite almost always means `mattn/go-sqlite3`.
+To give the UI fast search, filtering, and transaction grouping, we needed an embedded database. SQLite was the obvious answer, but in Go, SQLite almost always means `mattn/go-sqlite3`.
 
 `go-sqlite3` relies on CGO. The moment you introduce CGO:
 
@@ -52,7 +52,7 @@ No C compiler needed on the build machine. No shared library dependencies on the
 
 ---
 
-## 2. Slashing Indexing Latency by 62%
+## 2. Cutting Indexing Time by 62%
 
 Decoding a binary log file is a streaming CPU-and-I/O pipeline:
 
@@ -60,90 +60,86 @@ Decoding a binary log file is a streaming CPU-and-I/O pipeline:
 Binlog File ➔ Stream Scanner ➔ Event Decoder ➔ Transaction Grouper ➔ SQLite Index
 ```
 
-The browser UI reads exclusively from SQLite. Decode never blocks the HTTP server, and page reloads are instantaneous because everything is already indexed.
+The lists, filters, and timelines in the UI come from the SQLite index, so a page reload never re-decodes the file. Opening a single event seeks to its position and decodes just that one.
 
-However, SQLite's default configuration is tuned for durability, not raw ingest throughput. In our initial benchmarks, indexing a dense workload of `WRITE_ROWS` events averaged **3.58ms per batch**, with high memory allocations caused by string conversions and unbatched journal writes.
+The first version worked, but our pipeline benchmark on a MySQL 8.0 log took **3.58 ms** per run. Much of that was avoidable: reflection and small allocations on every event, plus SQLite settings that had never been tuned for bulk writes. [One pull request](https://github.com/adrijshikhar/binsight/pull/13) fixed both.
 
-We re-engineered the ingestion path with three major optimizations:
+### A. SQLite Settings for Bulk Writes
 
-### A. WAL Mode and In-Memory Synchronization
-
-We configured SQLite for high-throughput write-ahead logging:
+This is how BinSight opens its index (line breaks added):
 
 ```go
-connStr := fmt.Sprintf("%s?_pragma=journal_mode(WAL)&_pragma=synchronous(NORMAL)&_pragma=busy_timeout(5000)&_pragma=cache_size(-64000)", dbPath)
+db, err := sql.Open("sqlite", path+
+    "?_pragma=journal_mode(WAL)"+
+    "&_pragma=synchronous(NORMAL)"+
+    "&_pragma=cache_size(-64000)"+
+    "&_pragma=temp_store(MEMORY)"+
+    "&_pragma=mmap_size(268435456)"+
+    "&_pragma=foreign_keys(1)"+
+    "&_pragma=busy_timeout(5000)")
+
+// modernc/sqlite: single writer; serialize all access to avoid SQLITE_BUSY.
+db.SetMaxOpenConns(1)
 ```
 
-- **`journal_mode(WAL)`**: Writers do not block readers. The web UI can query event counts and transaction timelines while the background scanner is streaming millions of bytes into the log.
-- **`synchronous(NORMAL)`**: In WAL mode, `NORMAL` syncs only at checkpoint boundaries rather than every single commit, eliminating unnecessary disk flushes.
-- **`cache_size(-64000)`**: Allocates ~64 MB of page cache in memory, keeping index pages hot during ingestion.
+- **`synchronous(NORMAL)`**: In WAL mode, SQLite syncs at checkpoints instead of on every commit. A power cut can lose the last few commits, which is fine for an index we can always rebuild from the binlog.
+- **`cache_size(-64000)`**: About 64 MB of page cache, so hot index pages stay in memory during ingestion.
+- **`temp_store(MEMORY)` and `mmap_size`**: Temporary tables stay in memory, and up to 256 MB of the database file is memory-mapped.
 
-### B. Transaction-Bounded WAL Batching
+Note the last line. WAL lets readers and a writer work at the same time, but only over separate connections, and BinSight deliberately uses one. Every query takes its turn. That costs some concurrency and removes a whole class of `SQLITE_BUSY` errors, which is a good trade for a tool with one user.
 
-In MySQL, binlog events belong to transactions bounded by `GTID`/`BEGIN` and `COMMIT`/`XID`. Writing each event to SQLite in its own auto-commit transaction generates immense filesystem lock contention.
+### B. Batched Inserts
 
-We refactored the indexer to batch inserts within transaction boundaries:
+Committing every event separately would mean one SQLite transaction per event. The indexer collects events and writes them 1,000 at a time, with one prepared statement inside one transaction:
 
 ```go
-func (idx *Indexer) IndexBatch(ctx context.Context, events []DecodedEvent) error {
-    tx, err := idx.db.BeginTx(ctx, nil)
-    if err != nil {
-        return err
-    }
-    defer tx.Rollback()
+const batchSize = 1000
 
-    stmt := tx.StmtContext(ctx, idx.insertEventStmt)
-    for i := range events {
-        if _, err := stmt.ExecContext(ctx, ...); err != nil {
+func (s *Store) InsertEvents(evs []*EventRow) error {
+    tx, err := s.DB.Begin()
+    // ...
+    stmt, err := tx.Prepare(`INSERT INTO events (...) VALUES (...)`)
+    // ...
+    for _, e := range evs {
+        if _, err := stmt.Exec(/* 16 columns */); err != nil {
+            _ = tx.Rollback()
             return err
         }
     }
-
     return tx.Commit()
 }
 ```
 
-Flushing once per logical transaction (or every 1,000 events for giant transactions) reduced SQLite transaction overhead by over 80%.
+Batching was already there in the first release. It also gives the other queries a chance to run between batches.
 
-### C. Buffer Recycling and String Interning
+### C. Fewer Allocations per Event
 
-In a 500 MB binlog with 1,000,000 row events, the table name `"orders"` might appear hundreds of thousands of times. Naive decoding allocates a new `string` for every table name, schema name, and event type.
+The decoder runs once per event, so anything wasteful in it is multiplied by the size of the file. Three changes cut the waste:
 
-We introduced a lightweight string intern cache and recycled byte buffers using `sync.Pool`:
+1. **No more reflection.** Every event used to call `fmt.Sprintf("%T")` to record its type and build a small map to go with it.
+2. **One shared JSON value.** Most events carry the same small metadata object, so it is now one shared value instead of being marshalled each time:
 
 ```go
-type StringInterner struct {
-    mu sync.RWMutex
-    m  map[string]string
-}
+var staticNativeGoMySQL = json.RawMessage(`{"adapter":"go-mysql"}`)
+```
 
-func (s *StringInterner) Intern(b []byte) string {
-    s.mu.RLock()
-    if str, ok := s.m[string(b)]; ok {
-        s.mu.RUnlock()
-        return str
-    }
-    s.mu.RUnlock()
+3. **Slices sized up front.** A row event says how many rows it has, so the slice is allocated once at the right size:
 
-    s.mu.Lock()
-    defer s.mu.Unlock()
-    str := string(b)
-    s.m[str] = str
-    return str
-}
+```go
+// go-mysql emits update rows as [before, after, before, after, ...]
+d.Rows = make([]schema.RowImage, 0, len(e.Rows)/2)
 ```
 
 ### Benchmark Results
 
-Running comparative Go benchmarks on Apple Silicon (Go 1.26):
+From the Go benchmarks in that pull request, on an Apple M5:
 
-| Metric | Before Optimization | After Optimization | Delta |
+| Benchmark | Before | After | Time |
 |---|---|---|---|
-| **Pipeline Latency** | `3.58 ms/op` | `1.35 ms/op` | **-62.2%** |
-| **Row Event Decode** | `85.2 µs/op` | `48.1 µs/op` | **-43.5%** |
-| **Memory Allocations** | `12,840 B/op` | `6,410 B/op` | **-50.1%** |
-
-The indexer now easily outpaces 1 Gbps replication streams.
+| **Index pipeline, MySQL 8.0** | `3.58 ms/op` | `1.35 ms/op` | **-62.2%** |
+| **Decode, MySQL 8.0** | `273.7 µs/op`, 2,721 allocs | `181.7 µs/op`, 1,493 allocs | **-33.6%** |
+| **Decode, MySQL 5.5** | `119.4 µs/op`, 1,036 allocs | `68.5 µs/op`, 489 allocs | **-42.6%** |
+| **Decode, MariaDB 10.6** | `186.8 µs/op`, 1,614 allocs | `106.1 µs/op`, 739 allocs | **-43.2%** |
 
 ---
 
@@ -151,7 +147,7 @@ The indexer now easily outpaces 1 Gbps replication streams.
 
 A major fear with any third-party binlog decoder is **correctness**.
 
-MySQL’s binary log format has evolved across 25 years. MySQL 5.6 added GTIDs; MySQL 5.7 introduced `ANONYMOUS_GTID` and JSON partial updates; MySQL 8.0 changed character sets; MySQL 8.4 LTS tightened replication flags; MariaDB diverged with `ANNOTATE_ROWS` and different GTID formats.
+MySQL’s binary log format has evolved across 25 years. MySQL 5.6 added GTIDs; MySQL 5.7 introduced `ANONYMOUS_GTID`; MySQL 8.0 added partial JSON updates; MariaDB diverged with `ANNOTATE_ROWS` and different GTID formats.
 
 How do you guarantee that a Go parser decodes an obscure `DECIMAL(18, 4)` or compressed row image exactly the same way the server wrote it?
 
@@ -207,64 +203,65 @@ BinSight implements a **Dual-Engine Architecture**:
   </svg>
 </div>
 
-1. **`go-mysql` Adapter**: Our primary, ultra-fast pure-Go parser. It processes thousands of events per second with zero external dependencies.
+1. **`go-mysql` Adapter**: Our primary parser, in pure Go. It does the indexing and needs nothing else installed.
 2. **`mysqlbinlog` Adapter**: A secondary oracle adapter. If you have the official `mysqlbinlog` installed on your machine, BinSight can invoke it as an independent oracle.
 
 In the UI's **Diff View**, BinSight compares the field-by-field output of both engines side-by-side. If a discrepancy exists (for example, timezone handling on a `TIMESTAMP(6)` or an unusual character set conversion), BinSight highlights the exact diverging field in red.
 
 ---
 
-## 4. Real-Time Tail with Zero Polling
+## 4. Live Tail over Server-Sent Events
 
 Static file inspection is great, but developers often want to watch replication *live* while reproducing an issue in a test environment.
 
-Instead of having the web UI poll an HTTP endpoint every second, BinSight uses an event-driven streaming pipeline:
+When watching is on, new binlog data shows up in the UI on its own:
 
-```mermaid
-sequenceDiagram
-    participant MySQL as MySQL / Writer
-    participant FS as fsnotify Watcher
-    participant Index as SQLite Indexer
-    participant SSE as SSE Streamer
-    participant UI as React 19 Frontend
-
-    MySQL->>FS: Appends binlog bytes
-    FS->>Index: Triggers on write event
-    Index->>Index: Parses & indexes new transaction
-    Index->>SSE: Broadcasts payload
-    SSE-->>UI: Real-time SSE push
-    UI->>UI: Appends to virtualized event table
+```text
+MySQL appends to the binlog
+        │
+        ▼
+fsnotify watcher      waits for 400 ms of quiet
+        │
+        ▼
+Indexer               resumes from the last committed boundary
+        │
+        ▼
+/api/stream           "file 3 is being indexed", "file 3 is done"
+        │
+        ▼
+React UI              fetches the new rows
 ```
 
-1. **`fsnotify` File Watcher**: Watches the binlog directory for filesystem writes.
-2. **Committed Boundary Tracking**: The scanner tracks the committed byte offset of the binlog. When a file grows, it resumes scanning *strictly from the previous boundary* without re-reading the entire file.
-3. **Server-Sent Events (SSE)**: New transactions are pushed over a persistent HTTP/2 connection (`/api/stream/events`).
-4. **Virtualized Table**: The React 19 frontend uses virtualized list windowing, allowing tens of thousands of live events to stream into the view without DOM lag.
+1. **Debounced `fsnotify` watcher**: Any change in the binlog directory resets a 400 ms timer. A burst of writes becomes one scan, not hundreds.
+2. **Committed boundary tracking**: BinSight remembers the last offset at which no transaction was open. When a file grows, it drops anything it had indexed past that point and resumes there, without re-reading the rest of the file. If the tail is cut off mid-write, it keeps what is complete and picks up the rest on the next scan.
+3. **Server-Sent Events (SSE)**: `/api/stream` is a plain HTTP response that stays open. It carries small notices, such as which file is being indexed and when it is done. The events themselves are not pushed; the UI fetches them when it hears that something changed. A slow poll every five seconds is the safety net.
+4. **Virtualized table**: The event table only renders the rows you can see, so a long log doesn't turn into a huge DOM.
+
+If the directory can't be watched, BinSight logs it and carries on. You just rescan by hand.
 
 ---
 
 ## 5. Detecting the Hidden 4 GiB Overflow
 
-Building the engine also led directly to uncovering a 16-year-old bug: **MySQL binlog positions wrap past 4 GiB**.
+Building the engine also led us straight into a problem MySQL has known about since 2010: **binlog positions wrap past 4 GiB**.
 
-Because MySQL's internal `end_log_pos` header field is a 32-bit unsigned integer (`uint32`), any transaction that pushes a binlog file beyond 4 GiB causes subsequent positions to wrap around to zero (as detailed in our [first blog post](/blogs/mysql-binlog-4gib-position-wrap)).
+The `end_log_pos` field in every event header is a 32-bit unsigned integer. A transaction is never split across files, so one big enough pushes a binlog past 4 GiB, and from there the field starts again from zero and counts up a second time (as detailed in our [post about the 4 GiB wrap](/blogs/mysql-binlog-4gib-position-wrap)).
 
-Because BinSight calculates positions monotonically using an internal byte accumulator rather than trusting the header field, it is completely wrap-immune:
+So BinSight doesn't trust the header. It keeps a running byte offset and advances it by each event's size:
 
 ```go
-type Accumulator struct {
-    currentPos uint64
-}
+var runPos uint64 = 4 // running stream offset; the first event (FDE) is at 4
 
-func (a *Accumulator) Advance(eventSize uint32) (start uint64, end uint64) {
-    start = a.currentPos
-    end = a.currentPos + uint64(eventSize)
-    a.currentPos = end
-    return start, end
-}
+// For each event:
+size := uint64(be.Header.EventSize)
+pos := runPos
+endPos := pos + size
+runPos = endPos
 ```
 
-BinSight also ships an **Anomaly Engine** that automatically flags files exceeding 4 GiB, long-running transactions, rolled-back transactions, and sudden DDL schema churn.
+It is a `uint64`, so it keeps counting where the header field wraps. The same trick covers MariaDB events that carry a position of zero, such as `ANNOTATE_ROWS`.
+
+BinSight also ships an **Anomaly Engine** with eight detectors. They flag huge transactions (by bytes or by rows), long-running ones, incomplete or rolled-back ones, bulk row events, schema changes mixed in with data changes, deletes that cascade without leaving a trace in the binlog, and files or transactions past the 4 GiB limit.
 
 ---
 
@@ -290,3 +287,7 @@ docker run --rm -p 8080:8080 -v /var/log/mysql:/data ghcr.io/adrijshikhar/binsig
 ```
 
 Check out the code on [GitHub](https://github.com/adrijshikhar/binsight) — PRs, feedback, and sample binlog test cases are welcome!
+
+---
+
+*Correction, 27 December 2026: The first version of this post got parts of BinSight's internals wrong. It showed code that was never in the project (a string interner, a buffer pool, and a position accumulator type), listed decode and memory figures that didn't come from our benchmarks, and said that readers and the indexer never block each other. It also gave the wrong streaming route and dated partial JSON updates to MySQL 5.7 instead of 8.0. Sections 2 to 5 now match the code and the numbers in the pull request.*

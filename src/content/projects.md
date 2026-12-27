@@ -32,6 +32,30 @@ entries:
     link: "https://github.com/adrijshikhar/catalyst"
     github: "https://github.com/adrijshikhar/catalyst"
     builtWith: ["Agent Skills", "Python", "Shell", "JSON Schema"]
+  - slug: actr
+    title: "actr"
+    company: "Open Source"
+    date: "Nov 2026 - Present"
+    year: 2026
+    link: "https://github.com/adrijshikhar/actr"
+    github: "https://github.com/adrijshikhar/actr"
+    builtWith: ["Go", "GitHub Actions", "TUI", "OpenTelemetry"]
+  - slug: htmx-tools
+    title: "htmx-analyzer"
+    company: "Open Source"
+    date: "Nov 2026 - Present"
+    year: 2026
+    link: "https://github.com/adrijshikhar/htmx-analyzer"
+    github: "https://github.com/adrijshikhar/htmx-analyzer"
+    builtWith: ["Rust", "LSP", "TypeScript", "VS Code API", "Zed"]
+  - slug: agstatusline
+    title: "agstatusline"
+    company: "Open Source"
+    date: "Oct 2026 - Present"
+    year: 2026
+    link: "https://github.com/adrijshikhar/agstatusline"
+    github: "https://github.com/adrijshikhar/agstatusline"
+    builtWith: ["TypeScript", "React", "Ink"]
   # Hidden until open sourced:
   # - slug: sshdiag
   #   title: "sshdiag"
@@ -165,7 +189,7 @@ entries:
 A local, read-only MySQL and MariaDB binlog viewer, decoder, and transaction analyser.
 
 - Indexes decoded binlogs in SQLite and presents a filterable, virtualized event stream with transaction grouping and row-image inspection.
-- Compares `go-mysql` decoding with native `mysqlbinlog` output, and reports six documented transaction and position anomalies.
+- Compares `go-mysql` decoding with native `mysqlbinlog` output, and runs eight anomaly detectors over transactions, schema changes, and binlog positions.
 - Supports local file watching and optional replication streaming; releases are available through Homebrew, Docker, a shell installer, and `go install`.
 
 <!-- aim -->
@@ -183,6 +207,32 @@ A cross-agent coding-session handoff harness.
 - Stores typed, schema-validated handoff briefs in the repository so work can resume across sessions and agents.
 - Documents verified handoff and hook behavior for Claude Code and Codex CLI, plus verified Antigravity CLI support with its documented registration step.
 - Uses a shared brief format for checkpointing, scoped subagent work, and drift checks.
+
+<!-- actr -->
+
+A self-hosted GitHub Actions runner in pure Go, with a terminal dashboard.
+
+- Runs jobs directly on the machine from a single static binary, as a background service on macOS or Linux.
+- Registers itself by reading the repository from the Git remote and getting a token through the `gh` CLI.
+- Shows workflows, live logs, and CPU, memory, network, and disk use in the terminal, and keeps past runs for later.
+- Reads secrets from the macOS Keychain, encrypted files, HashiCorp Vault, or AWS Secrets Manager, and withholds them from untrusted fork pull requests by default.
+
+<!-- htmx-tools -->
+
+An HTMX 2.0 language server in Rust, with editor extensions built on it.
+
+- Completes `hx-*` attributes, shows documentation on hover, and jumps from a target selector to the element it names, across templates.
+- Flags deprecated HTMX 1.x patterns, invalid swap and trigger syntax, and targets that don’t exist, with quick fixes for some of them.
+- Works in HTML and nine template languages, including Jinja2, Django, Blade, Astro, Svelte, and Templ.
+- Used by the [VS Code extension](https://github.com/adrijshikhar/vscode-htmx) and the [Zed extension](https://github.com/adrijshikhar/zed-htmx).
+
+<!-- agstatusline -->
+
+A configurable, multi-row statusline for Google’s Antigravity CLI.
+
+- Shows the model, thinking effort, context window, Git state, quota, subagents, and session cost.
+- Uses Antigravity’s own `statusLine` setting, so nothing is patched.
+- Comes with a terminal editor for arranging widgets, colours, and Powerline separators. Based on [ccstatusline](https://github.com/sirmalloc/ccstatusline).
 
 <!-- sshdiag -->
 
@@ -212,7 +262,7 @@ A Claude Code skill that reads four years of engineering history and writes it b
 A retrying task executor for Java 17+. Wrap any `ExecutorService` and get retries without rewriting the task.
 
 - Backoff, retry predicates, per-attempt timeouts, listeners and stats.
-- Zero runtime dependencies. Published to Maven Central; the source is not public.
+- Zero runtime dependencies. Published to Maven Central, with the [source on GitHub](https://github.com/adrijshikhar/retry-thread-pool).
 
 <!-- observatory -->
 
