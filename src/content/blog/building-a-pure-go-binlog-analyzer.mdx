@@ -116,7 +116,7 @@ Batching was already there in the first release. It also gives the other queries
 
 The decoder runs once per event, so anything wasteful in it is multiplied by the size of the file. Three changes cut the waste:
 
-1. **No more reflection.** Every event used to call `fmt.Sprintf("%T")` to record its type and build a small map to go with it.
+1. **No more reflection.** Every event used to call `fmt.Sprintf("%T", be.Event)` to record its type and build a small map to go with it.
 2. **One shared JSON value.** Most events carry the same small metadata object, so it is now one shared value instead of being marshalled each time:
 
 ```go
@@ -261,7 +261,7 @@ runPos = endPos
 
 It is a `uint64`, so it keeps counting where the header field wraps. The same trick covers MariaDB events that carry a position of zero, such as `ANNOTATE_ROWS`.
 
-BinSight also ships an **Anomaly Engine** with eight detectors. They flag huge transactions (by bytes or by rows), long-running ones, incomplete or rolled-back ones, bulk row events, schema changes mixed in with data changes, deletes that cascade without leaving a trace in the binlog, and files or transactions past the 4 GiB limit.
+BinSight also ships an **Anomaly Engine** with eight detectors. They flag huge transactions (by bytes or by rows), long-running ones, incomplete or rolled-back ones, bulk row events, schema changes mixed in with data changes, deletes that cascade without leaving a trace in the binlog, and files or transactions of 4 GiB or more.
 
 ---
 

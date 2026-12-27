@@ -117,14 +117,12 @@ entries:
     company: "SDSLabs"
     date: "July 2020 - Aug 2020"
     year: 2020
-    link: "https://github.com/adrijshikhar/create-react-app-webpack"
     builtWith: ["React", "Webpack"]
   - slug: vega-vscode
     title: "Vega VS Code Extension"
     company: "Major League Hacking"
     date: "Jun 2020"
     year: 2020
-    link: "https://github.com/adrijshikhar/vega-vscode-extension"
     builtWith: ["VS Code API", "Vega", "TypeScript"]
   - slug: darkdev
     title: "DarkDev"
