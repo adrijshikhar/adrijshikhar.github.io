@@ -173,7 +173,7 @@ A configurable one-to-three-row statusline for OpenAI Codex CLI.
 - Shows documented session telemetry including model, context, Git state, usage, and reset timers.
 - Provides an interactive terminal configuration UI and a browser playground for layouts, widgets, and ANSI themes.
 - Uses Codex’s own status line support since 0.27.0, so nothing is patched. The first versions patched Codex itself, across 36 releases.
-- Adapted from [ccstatusline](https://github.com/sirmalloc/ccstatusline). Read [why I built it](/blogs/cxstatusline).
+- Read [why I built it](/blogs/cxstatusline/).
 
 <!-- resume-ops -->
 

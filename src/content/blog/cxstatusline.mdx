@@ -1,7 +1,7 @@
 ---
-title: "I missed ccstatusline in Codex, so I built cxstatusline"
+title: "cxstatusline: your Codex session, at a glance"
 date: 2026-12-27
-description: "A configurable status line for the OpenAI Codex CLI: context, limits, reset countdowns, git and your own commands in up to three rows. Adapted from ccstatusline. No patched Codex needed."
+description: "A configurable status line for the OpenAI Codex CLI: context, limits, reset countdowns, git and your own commands in up to three rows. No patched Codex needed."
 draft: false
 canonicalUrl: "https://adrijshikhar.dev/blogs/cxstatusline"
 cover: "/blog/cxstatusline.jpg"
@@ -15,23 +15,13 @@ Context: [██████████░░░░░░] 168k/258k (65%)
 
 That is [cxstatusline](https://github.com/adrijshikhar/cxstatusline) in the footer of the Codex CLI, with sample numbers. Your Codex session, at a glance: how full the context is, how much of your limits you've used, which branch you're on. You choose what goes in it.
 
-I missed ccstatusline in Codex, so I built cxstatusline.
+I like to optimise my workflows, and for that I need depth: how full the context is, how many tokens I'm using, how much of my limits is left. So I patched Codex and built cxstatusline. That was in September, when the Codex footer was a fixed list and no other program could draw in it.
 
-I really needed it, so I patched Codex and made it work. That was in September, when the Codex footer was a fixed list and no other program could draw in it. Now Codex supports custom status lines itself, so cxstatusline has moved to that, and you no longer need my patched build.
-
-## Credit first
-
-[ccstatusline](https://github.com/sirmalloc/ccstatusline) is a status line for Claude Code by Matthew Breedlove ([@sirmalloc](https://github.com/sirmalloc)). cxstatusline is built on it. The settings menu, the way widgets work, the Powerline themes and much of the renderer are adapted from that code, under its MIT licence. The [NOTICE file](https://github.com/adrijshikhar/cxstatusline/blob/main/NOTICE) lists which files.
-
-What cxstatusline adds is the Codex side: reading the session, setting itself up, and undoing that cleanly.
-
-If you use Claude Code, use ccstatusline.
+Now Codex supports custom status lines itself, so cxstatusline has moved to that, and you no longer need my patched build.
 
 ## It started as a patch
 
-Someone had already asked ccstatusline for [Codex support](https://github.com/sirmalloc/ccstatusline/issues/511). The answer was short: "Sadly they don't have an interface to call a custom command to render the statusline yet."
-
-That was true, so the first versions of cxstatusline changed Codex itself. I kept a small patch for each Codex release, built a modified copy, and put it in front of the original.
+Codex had no way to let another program draw its footer, so the first versions of cxstatusline changed Codex itself. I kept a small patch for each Codex release, built a modified copy, and put it in front of the original.
 
 It worked, through 36 Codex releases from 0.152.1 to 0.180.0. It was also a lot to ask. To get a footer, you had to run my build of Codex, and every new release had to wait for a new patch.
 
@@ -51,7 +41,6 @@ Here is what cxstatusline adds:
 - **Powerline themes.** Dracula, Nord, Gruvbox, Catppuccin and others, or your own colours.
 - **A colour for each widget**, across up to three rows.
 - **An editor in the terminal.** Search for a widget, add it, and see the line change as you go.
-- **ccstatusline layouts.** Import one you already have. Widgets that Codex can't support are listed and skipped.
 
 There are 34 widgets in all.
 
