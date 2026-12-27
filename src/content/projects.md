@@ -106,13 +106,6 @@ entries:
     year: 2020
     link: "https://github.com/adrijshikhar/darkdev"
     builtWith: ["VS Code Theme"]
-  - slug: kill-zee
-    title: "Kill-Zee"
-    company: "Global Game Jam 2020"
-    date: "Jan 2020"
-    year: 2020
-    link: "https://github.com/adrijshikhar/kill-zee"
-    builtWith: ["Lua", "LÖVE"]
 ---
 
 <!-- binsight -->
@@ -209,12 +202,6 @@ Dgraph Labs hosted the Hack and Slash GraphQL hackathon to showcase Slash GraphQ
 
 - Developed a GraphQL web scraper that uses a `scrape` query resolver taking a URL and returning a generic HTML-node entity.
 
-<!-- kill-zee -->
-
-A small tactical Lua game about protecting a tower from zombies.
-
-- Spearheaded core features and performance optimisation.
-
 <!-- darkdev -->
 
 A hand-crafted VS Code theme for dark-mode users.
@@ -229,4 +216,5 @@ What I built as a student, mostly with SDSLabs.
 - **Cerebro:** a platform for data hackathons ([blog post](https://blog.sdslabs.co/2018/12/cerebro)).
 - **Slackbot:** a Go bot with a plugin layer.
 - **Cognizance and E-Summit:** web apps for two IIT Roorkee festivals.
+- **Kill-Zee:** a Lua game about defending a tower from zombies, made for Global Game Jam 2020 ([code](https://github.com/adrijshikhar/kill-zee)).
 - **Smaller ones:** a COVID-19 tracker, Vega charts in VS Code, a React and Webpack starter, and evem, a venue-booking site.
