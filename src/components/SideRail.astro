@@ -191,15 +191,23 @@ const sections = [
   const navIds = new Set([...navLinks].map((l) => l.getAttribute('data-section')));
   const sectionEls = [...document.querySelectorAll('section[id]')].filter((s) => navIds.has(s.id));
 
+  // The intro has no label, so reaching it clears the last one instead of leaving it lit.
+  const intro = sectionEls[0]?.previousElementSibling;
+  const marks = intro ? [intro, ...sectionEls] : sectionEls;
+  const onLine = new Set<Element>();
+
   const observer = new IntersectionObserver(
     (entries) => {
       entries.forEach((entry) => {
-        if (!entry.isIntersecting) return;
-        const idx = [...navLinks].findIndex((l) => l.getAttribute('data-section') === entry.target.id);
-        navLinks.forEach((link, i) => link.classList.toggle('is-at', i === idx));
+        if (entry.isIntersecting) onLine.add(entry.target);
+        else onLine.delete(entry.target);
       });
+      // Neighbours can touch the line together: the lower one wins. Between two, keep the last.
+      const current = marks.findLast((mark) => onLine.has(mark));
+      if (!current) return;
+      navLinks.forEach((link) => link.classList.toggle('is-at', link.getAttribute('data-section') === current.id));
     },
     { rootMargin: '-40% 0px -60% 0px' },
   );
-  sectionEls.forEach((s) => observer.observe(s));
+  marks.forEach((mark) => observer.observe(mark));
 </script>
