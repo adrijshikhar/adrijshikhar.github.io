@@ -7,7 +7,7 @@ entries:
     year: 2026
     link: "https://cxstatusline.adrijshikhar.dev"
     github: "https://github.com/adrijshikhar/cxstatusline"
-    builtWith: ["TypeScript", "Bun", "Ink"]
+    builtWith: ["Rust", "TypeScript", "Bun"]
   - slug: binsight
     title: "Binsight"
     company: "Open Source"
@@ -172,6 +172,7 @@ A configurable one-to-three-row statusline for OpenAI Codex CLI.
 
 - Shows documented session telemetry including model, context, Git state, usage, and reset timers.
 - Provides an interactive terminal configuration UI and a browser playground for layouts, widgets, and ANSI themes.
+- Runs the footer and editor in Rust since 0.29.0, on macOS, Linux and Windows.
 - Uses Codex’s own status line support since 0.27.0, so nothing is patched. The first versions patched Codex itself, across 36 releases.
 - Read [why I built it](/blogs/cxstatusline/).
 
