@@ -19,6 +19,8 @@ I like to optimise my workflows, and for that I need depth: how full the context
 
 Now Codex supports custom status lines itself, so cxstatusline has moved to that, and you no longer need my patched build.
 
+*Updated 2 January 2027 for version 0.29.0, which runs without Node.js and adds Windows.*
+
 ## It started as a patch
 
 Codex had no way to let another program draw its footer, so the first versions of cxstatusline changed Codex itself. I kept a small patch for each Codex release, built a modified copy, and put it in front of the original.
@@ -55,7 +57,14 @@ cxstatusline install
 
 Then start a new Codex conversation.
 
-You need Codex 0.178.0 or later, on macOS or Linux, and Node.js 22 or later.
+You need Codex 0.178.0 or later, on macOS, Linux or Windows (x64). Installing through npm also needs Node.js 22 or later, but cxstatusline itself runs without it.
+
+On macOS and Linux you can use Homebrew instead of npm. The second command stays the same:
+
+```sh
+brew install adrijshikhar/tap/cxstatusline
+cxstatusline install
+```
 
 To change the layout, run:
 
@@ -75,7 +84,7 @@ That takes cxstatusline out of Codex's settings and puts back the status line yo
 
 ### If you used the patched version
 
-Run `cxstatusline update`, then `cxstatusline install`. It puts your original Codex back and keeps your layout. Let it finish: it needs the network once, and if you stop it halfway, `codex` can be missing until you run `cxstatusline install` again. If you can't move yet, version 0.26.0 stays available and supports Codex up to 0.180.0.
+Run `cxstatusline update`, then `cxstatusline install`. It puts your original Codex back and keeps your layout. Let it finish: it needs the network and Node.js once, and if you stop it halfway, `codex` can be missing until you run `cxstatusline install` again. If you can't move yet, version 0.26.0 stays available and supports Codex up to 0.180.0.
 
 ## How it works
 
@@ -85,7 +94,7 @@ The status line is not part of the conversation. The model doesn't see it, and i
 
 ## Limits
 
-- **Windows is not supported yet.** It may work, but I haven't tested it.
+- **Windows support is new.** It arrived in 0.29.0, for x64 only. cxstatusline can't measure the terminal's width there, so the Terminal Width widget stays empty.
 - **You may see fewer than three rows.** If Codex isn't running full screen, only one fits, and a short window has less room too.
 - **The pull request widget needs the GitHub CLI**, `gh`. Without it, the widget stays hidden.
 - **The session clock starts when cxstatusline first sees the conversation**, so it can restart.
